@@ -21,6 +21,7 @@ import 'media_utils.dart';
 import 'ocr_dialog.dart';
 import '../ocr.dart';
 import 'record_dialog.dart';
+import '../reminder.dart';
 import 'reminder_picker.dart';
 import '../i18n.dart';
 
@@ -292,6 +293,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       _note.remindDone = false;
     });
     _touched();
+    if (!r.clear) await reminderService.ensureNativePermission(context);
   }
 
   /// 另存新檔：用目前畫面上的內容（含還沒自動儲存的部分）。

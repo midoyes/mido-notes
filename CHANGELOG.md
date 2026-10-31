@@ -1,5 +1,23 @@
 # 更新紀錄
 
+## 2.9.1
+新功能：
+- Android 提醒改用系統通知與系統鬧鐘：即使 App 已關閉、被滑掉或螢幕鎖定，時間到時也會跳出通知並響鈴／震動；通知只顯示記事標題（不顯示內容），點通知打開 App，解鎖後會顯示提醒對話框並可打開記事。
+- 手機重新開機或 App 更新後，會自動重新排程尚未處理的提醒；開機時已過期的會立刻補發通知。
+- 第一次設定提醒時會詢問「通知」權限；若系統未開「鬧鐘與提醒」，會提示前往設定（不開也能提醒，但可能延遲幾分鐘）。
+- 完成、稍後或刪除提醒後，通知與排程會一併取消。
+- 注意：通知標題會出現在鎖定畫面與通知記錄（依手機的通知隱私設定而定）。部分手機的省電模式會限制背景鬧鐘，建議把本 App 設為「不限制電池用量」。
+- Windows 修正：提醒時間到時，即使視窗最小化到工作列、或 App 已自動鎖定，也會響提示音、把視窗拉到最前面（工作列閃爍）並跳出提醒視窗（鎖定中只顯示標題，解鎖後可開啟記事或標示完成）。注意：App 要在執行中（不能完全關閉）才會提醒。
+
+English:
+New feature:
+- On Android, reminders now use system notifications and the system alarm: even if the app is closed, swiped away or the screen is locked, a notification pops up with sound / vibration when the time comes. The notification shows only the note title (never the content); tap it to open the app, unlock, and the reminder dialog lets you open the note.
+- After a phone reboot or an app update, pending reminders are rescheduled automatically; reminders that expired while the phone was off are delivered right after boot.
+- The first time you set a reminder the app asks for the Notifications permission; if "Alarms & reminders" is not allowed it offers to open the setting (reminders still work without it, but may be a few minutes late).
+- Completing, snoozing or deleting a reminder also cancels its notification and schedule.
+- Note: the notification title may appear on the lock screen and in notification history (depending on your phone's notification privacy settings). Some phones' battery savers restrict background alarms; set this app to "Unrestricted" battery usage.
+- Windows fix: when a reminder is due, even if the window is minimized to the taskbar or the app has auto-locked, it plays an alert sound, brings the window to the front (taskbar flashes) and shows a reminder dialog (title only while locked; unlock to open the note or mark it done). Note: the app must still be running (not fully closed).
+
 ## 2.8.0
 新功能：
 - 記事提醒：每則筆記可以設定提醒日期與時間（編輯畫面右上角「⋮」→「設定提醒」，或首頁卡片選單／長按選單）。可選「1 小時後」「今天 20:00」「明天 09:00」或自訂日期時間。
@@ -83,67 +101,115 @@ Data safety and reliability fixes:
 - Locking the vault immediately removes the decrypted temporary files left by media playback and OCR.
 
 ## 2.6.3
-改進：
-- Android 安裝檔只包含 64 位元 ARM（arm64-v8a，現今手機皆適用），檔案大小約縮小一半；文字辨識（含 AI 辨識）與所有功能不變。
-- 修正 GitHub Actions 建置結尾偶爾出現「No space left on device」造成紅色 X 的問題（建置前先釋放磁碟空間、不再快取 Flutter），APK 不再因此顯示錯誤。
+- Android 安裝檔改為只包含 64 位元 ARM（arm64-v8a），檔案大小約縮小一半；辨識與其他功能不變。
 
 English:
-Improvements:
-- The Android APK now includes only 64-bit ARM (arm64-v8a, used by current phones), roughly halving its size; text recognition (including AI recognition) and all features are unchanged.
-- Fixed the GitHub Actions build occasionally ending with "No space left on device" and a red X (frees disk space before building and no longer caches Flutter), so the APK build no longer shows an error.
+- The Android APK now includes only 64-bit ARM (arm64-v8a), roughly halving its size; recognition and all other features are unchanged.
 
 ## 2.6.2
-新功能：
-- 筆記內搜尋：按「上一個／下一個」跳到每個吻合的關鍵字時，會捲到畫面正中央並以深色標示；從首頁搜尋點進記事本，第一個吻合處也置中。Windows 與 Android 都適用。
-- 首頁長按記事本會跳出與右上角「⋮」相同的選單；繼續按住並拖動，仍可自由移動記事本在首頁的位置（選單會自動收起）。搜尋結果中長按也能開選單。
-- 新增「複製到資料夾」：選一個資料夾（或不分類），複製出一份新的記事本並自動命名（「原名 複製」，重複時加編號），附件也會一併複製。「移到資料夾」維持原本功能。
+- 首頁長按記事本：選單改成不會干擾拖曳，長按後繼續按住拖動就能照常移動記事本在首頁的位置（選單會自動收起）；放開不動則保留選單。
+- 選單新增「複製到資料夾」：選一個資料夾（或不分類），複製出一份新記事本並自動命名（「原名 複製」，重複時加編號），附件也會一併複製。「移到資料夾」維持原本功能。
 
 English:
-New features:
-- In-note search: Previous / Next now scroll every match to the vertical center of the screen with a stronger highlight; the first match is centered too when you open a note from the home-screen search. Works on Windows and Android.
-- Long-pressing a note on the home screen opens the same menu as the top-right "⋮"; keep holding and drag to move the note's position as before (the menu closes automatically). Long-press also works on search results.
-- New "Copy to folder": pick a folder (or none) to make a copy of the note with an automatic name ("Name Copy", numbered if it already exists); attachments are copied too. "Move to folder" works as before.
+- Home, long-press a note: the menu no longer interferes with dragging — keep holding and drag to move the note's position on the home screen (the menu closes automatically); release without moving to keep the menu.
+- New menu item "Copy to folder": pick a folder (or none) to make a copy of the note with an automatic name ("Name Copy", numbered if it already exists); attachments are copied too. "Move to folder" works as before.
+
+## 2.6.1
+- 筆記內搜尋：改用輸入框實際排好版的位置來置中，修正 Windows 會跳到第一行、Android 位置不固定的問題。
+
+English:
+- In-note search: centering now uses the text field's real laid-out position, fixing jumps to the first line on Windows and inconsistent positions on Android.
+
+## 2.6.0
+- 筆記內搜尋：「上一個／下一個」跳到每個吻合的關鍵字時，都會捲到畫面正中央；從首頁搜尋點進筆記，第一個吻合處也置中。
+- 首頁：長按記事本會跳出和右上角「⋮」相同的選單（移到資料夾、快速複製帳號／密碼、釘選、鎖定、顏色、刪除）；繼續按住並拖動，就是原本的自由移動（選單會自動收起）。搜尋結果中長按也能開選單。
+
+English:
+- In-note search: Previous / Next now scroll every match to the vertical center of the screen; the first match is centered too when you open a note from a home-screen search.
+- Home: long-pressing a note opens the same menu as the top-right "⋮" (move to folder, quick copy account / password, pin, lock, color, delete); keep holding and drag to move it as before (the menu closes automatically). Long-press also works on search results.
 
 ## 2.5.1
-新功能：
-- 圖片轉文字新增「AI 辨識（PaddleOCR）」，Windows 與 Android 都支援：
-  - 內建離線模型，預設使用；對路徑、程式碼、英文與符號多的畫面、拍螢幕的照片，辨識明顯更準確。
-  - 可在辨識視窗的「辨識引擎」切回標準（Windows 內建 OCR／手機 ML Kit）；AI 辨識失敗時會自動改用標準引擎。
-  - 辨識後的文字依原本位置排列，並可直接在圖片上點選或框選要複製的內容。
-  - 全程在本機離線完成，圖片不會上傳。
-- 注意：因為內建 AI 模型，Android 安裝檔與 Windows 壓縮檔會比以前大不少。
+- 修正 Android 版建置時 AI 辨識模型沒有放進安裝包的問題。
 
 English:
-New features:
-- Image to text now has "AI recognition (PaddleOCR)" on both Windows and Android:
-  - A bundled offline model, used by default; clearly more accurate on paths, code, English / symbol-heavy screens and photos of screens.
-  - Switch back to Standard (Windows built-in OCR / ML Kit on phones) under "Engine" in the recognition window; if AI recognition fails the app falls back to Standard automatically.
-  - Recognized text keeps its original layout, and you can tap or drag on the picture to copy only what you need.
-  - Everything runs offline on your device; images are never uploaded.
-- Note: because the AI model is bundled, the Android APK and the Windows zip are noticeably larger than before.
+- Fixed the AI recognition model not being bundled into the Android build.
+
+## 2.5.0
+- 圖片轉文字（Android）：新增「AI 辨識（PaddleOCR）」，內建離線模型，預設使用；可在辨識視窗切回標準（ML Kit）。AI 辨識失敗時自動改用 ML Kit。
+
+English:
+- Image to text (Android): new "AI recognition (PaddleOCR)" with a bundled offline model, used by default; switch back to Standard (ML Kit) in the recognition window. Falls back to ML Kit automatically if AI recognition fails.
+
+## 2.4.2
+- Windows 圖片轉文字：有 AI 辨識時預設使用它；AI 辨識失敗（例如被防毒擋掉）會自動改用系統內建辨識。
+
+English:
+- Windows image to text: AI recognition is now the default when available; if it fails (e.g. blocked by antivirus) the app automatically falls back to the built-in OCR.
+
+## 2.4.1
+- AI 辨識改用官方 Python 執行環境（不再使用自行打包的 exe），避免被防毒軟體誤判刪除。
+
+English:
+- AI recognition now runs on the official Python runtime instead of a self-packaged exe, to avoid antivirus false positives.
+
+## 2.4.0
+- 圖片轉文字（Windows）：新增「AI 辨識（PaddleOCR）」引擎，內建離線模型，對路徑、程式碼、英文與符號多的畫面比系統內建辨識準確很多。在辨識視窗的「辨識引擎」切換，預設仍是標準。
+
+English:
+- Image to text (Windows): new "AI recognition (PaddleOCR)" engine with a bundled offline model — far more accurate than the built-in OCR on paths, code, English and symbol-heavy screens. Switch it under "Engine" in the recognition window; the default is still Standard.
 
 ## 2.3.1
-新功能：
+- 修正 Android 版圖片轉文字出現「辨識失敗：NullPointerException」的問題（release 版 R8 縮減造成）。
+
+English:
+- Fixed Android image-to-text failing with a NullPointerException in release builds (caused by R8 shrinking).
+
+## 2.3.0
+- 圖片轉文字：新增「在圖上選取文字」。辨識後可以直接在圖片上點單字、或拖曳框選範圍，只複製或帶回你要的那些字（從已選的字開始拖曳可取消），並依原本位置排列。
+
+English:
+- Image to text: new "Select text on the image" — tap words or drag a box over the picture to pick exactly what to copy or bring back, laid out as in the image (start a drag on a selected word to deselect).
+
+## 2.2.4
+- 圖片轉文字：依文字位置還原原本的排列（例如「標題 : 內容」整齊對齊的表格／終端機畫面），不再變成左欄一大塊、右欄一大塊；對齊的內容插入筆記時會自動放進程式碼區塊以維持等寬。可用「保留排列」開關切換。
+
+English:
+- Image to text: restores the original layout from word positions (e.g. aligned "label : value" tables / terminal screens) instead of left-column-then-right-column; aligned text is inserted into a code block to keep monospacing. Toggle with "Keep layout".
+
+## 2.2.3
+- 圖片轉文字：新增「框選要辨識的範圍」，可以只辨識照片中需要的那一塊（背景雜訊多時準確度差很多）。
+- Windows：自動模式會同時試英文引擎，並加入「縮小大照片」的處理，改善拍螢幕照片的辨識。
+
+English:
+- Image to text: new "Select area to recognize" — crop to just the part you need (much more accurate on busy photos).
+- Windows: Auto mode also tries the English engine and a downscaled variant, improving photos of screens.
+
+## 2.2.2
+- 圖片轉文字（Windows）：預設改為「自動」，會試原圖／加強／反相等多種處理並挑最像正常文字的結果；深色底、淺色字的畫面不再辨識成亂碼。
+
+English:
+- Image to text (Windows): now defaults to "Auto", trying original / enhanced / inverted variants and keeping the best result, so light-on-dark screens no longer come out as garbage.
+
+## 2.2.1
+- 圖片轉文字（Windows）：新增「加強影像」（放大、提高對比）與「反相（深色底）」選項，改善拍螢幕照片、深色底畫面的辨識；新增「剪貼簿截圖轉文字」，用 Win+Shift+S 截圖後直接辨識，比拍照準確。
+- 修正 Android 版因 ML Kit 缺少日／韓／梵文模型類別而無法建置的問題。
+
+English:
+- Image to text (Windows): new "Enhance image" (upscale, higher contrast) and "Invert (dark background)" options for photos of screens and dark UIs; new "Clipboard screenshot to text" — take a screenshot with Win+Shift+S and recognize it directly, which is far more accurate than a photo.
+- Fixed the Android build failing because ML Kit's unused Japanese / Korean / Devanagari model classes were missing.
+
+## 2.2.0
 - 新增「圖片轉文字」：
-  - 手機：可直接拍照掃描，或從相簿選圖；已存成附件的圖片，開啟後按右上角按鈕也能辨識。
-  - Windows：選擇圖片檔、對附件圖片辨識，或用 Win+Shift+S 截圖後直接「剪貼簿截圖轉文字」。
-  - 可「框選要辨識的範圍」，只辨識需要的那一塊。
-  - 依文字位置還原原本的排列（標題 : 內容對齊的表格、終端機畫面），對齊的內容插入筆記時自動放進程式碼區塊。
-  - 「在圖上選取文字」：直接在圖片上點單字或拖曳框選，只複製或帶回要的內容。
-  - Windows 提供自動模式（試多種影像處理與語言並挑最好的）、加強影像、反相等選項。
+  - 手機：可直接拍照掃描，或從相簿選圖，把照片上的文字辨識出來；已存成附件的圖片，開啟後按右上角按鈕也能辨識。
+  - Windows：選擇圖片檔，或對已存的附件圖片辨識，使用 Windows 內建的文字辨識。
   - 辨識結果先顯示在可編輯的視窗，確認後再插入筆記；可選擇同時把照片存成附件。
   - 全程在本機離線完成，圖片不會上傳。
 
 English:
-New features:
 - New "Image to text":
-  - Phone: scan with the camera or pick a photo; for an image already saved as an attachment, open it and tap the button at the top right.
-  - Windows: pick an image file, run it on a saved attachment, or use "Clipboard screenshot to text" after a Win+Shift+S capture.
-  - "Select area to recognize" to crop to just the part you need.
-  - Restores the original layout from word positions (aligned "label : value" tables, terminal screens); aligned text is inserted into a code block.
-  - "Select text on the image": tap words or drag a box on the picture to copy or bring back only what you want.
-  - Windows has an Auto mode (tries several image treatments and languages and keeps the best), plus Enhance and Invert options.
-  - The result is shown in an editable window first; insert it when you are happy, and optionally keep the photo as an attachment.
+  - Phone: scan with the camera or pick a photo to recognize its text; for an image already saved as an attachment, open it and tap the button at the top right.
+  - Windows: pick an image file, or run it on a saved attachment, using Windows' built-in text recognition.
+  - The result is shown in an editable window first; insert it into the note when you are happy, and optionally keep the photo as an attachment.
   - Everything runs offline on your device; images are never uploaded.
 
 ## 2.1.3

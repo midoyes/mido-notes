@@ -1,0 +1,215 @@
+package __PACKAGE__
+
+import android.app.AlarmManager
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * 記事提醒（Android 系統通知）。
+ * Dart 端把「所有尚未處理的提醒」整份交給 schedule()，這裡用 AlarmManager 排程；
+ * 時間到由 ReminderReceiver 發出通知（響鈴＋顯示標題）。清單同時存在 SharedPreferences，
+ * 手機重開機或 App 更新後由 BootReceiver 重新排程。
+ */
+object ReminderNative {
+    const val CHANNEL_ID = "mido_reminders"
+    private const val PREFS = "mido_reminders"
+    private const val KEY = "items"
+
+    fun ensureChannel(ctx: Context) {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            if (nm.getNotificationChannel(CHANNEL_ID) == null) {
+                val ch = NotificationChannel(
+                    CHANNEL_ID,
+                    "記事提醒 / Note reminders",
+                    NotificationManager.IMPORTANCE_HIGH
+                )
+                ch.enableVibration(true)
+                nm.createNotificationChannel(ch)
+            }
+        }
+    }
+
+    private fun load(ctx: Context): JSONArray {
+        val s = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(KEY, null)
+        return try {
+            if (s == null) JSONArray() else JSONArray(s)
+        } catch (t: Throwable) {
+            JSONArray()
+        }
+    }
+
+    private fun save(ctx: Context, items: JSONArray) {
+        ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+            .edit().putString(KEY, items.toString()).apply()
+    }
+
+    private fun baseIntent(ctx: Context): Intent =
+        Intent(ctx, ReminderReceiver::class.java)
+
+    private fun cancelAlarm(ctx: Context, id: Int) {
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        val pi = PendingIntent.getBroadcast(
+            ctx, id, baseIntent(ctx),
+            PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
+        )
+        if (pi != null) {
+            am.cancel(pi)
+            pi.cancel()
+        }
+    }
+
+    fun canExact(ctx: Context): Boolean {
+        if (Build.VERSION.SDK_INT < 31) return true
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        return am.canScheduleExactAlarms()
+    }
+
+    private fun setAlarm(ctx: Context, item: JSONObject) {
+        val id = item.getInt("id")
+        val at = item.getLong("at")
+        val intent = baseIntent(ctx)
+            .putExtra("id", id)
+            .putExtra("title", item.optString("title", ""))
+            .putExtra("text", item.optString("text", ""))
+        val pi = PendingIntent.getBroadcast(
+            ctx, id, intent,
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val am = ctx.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+        try {
+            if (canExact(ctx)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            }
+        } catch (t: Throwable) {
+            try {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi)
+            } catch (t2: Throwable) {
+            }
+        }
+    }
+
+    /** 用新的清單取代全部排程：舊的取消，不在新清單裡的通知一併撤掉。 */
+    fun schedule(ctx: Context, items: JSONArray) {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        val keep = HashSet<Int>()
+        for (i in 0 until items.length()) keep.add(items.getJSONObject(i).getInt("id"))
+        val old = load(ctx)
+        for (i in 0 until old.length()) {
+            val id = old.getJSONObject(i).getInt("id")
+            cancelAlarm(ctx, id)
+            if (!keep.contains(id)) nm.cancel(id)
+        }
+        // 清單以外（已經發過通知、不在清單裡的）也撤掉
+        for (n in nm.activeNotifications) {
+            if (!keep.contains(n.id)) nm.cancel(n.id)
+        }
+        val now = System.currentTimeMillis()
+        val pending = JSONArray()
+        for (i in 0 until items.length()) {
+            val it = items.getJSONObject(i)
+            if (it.getLong("at") > now) {
+                setAlarm(ctx, it)
+                pending.put(it)
+            }
+        }
+        save(ctx, pending)
+    }
+
+    /** 手機重開機／App 更新後：未來的重新排程，已經過期的立刻補發一次通知。 */
+    fun restore(ctx: Context) {
+        val items = load(ctx)
+        val now = System.currentTimeMillis()
+        val pending = JSONArray()
+        for (i in 0 until items.length()) {
+            val it = items.getJSONObject(i)
+            if (it.getLong("at") > now) {
+                setAlarm(ctx, it)
+                pending.put(it)
+            } else {
+                notifyNow(ctx, it.getInt("id"), it.optString("title", ""), it.optString("text", ""))
+            }
+        }
+        save(ctx, pending)
+    }
+
+    fun forget(ctx: Context, id: Int) {
+        val items = load(ctx)
+        val rest = JSONArray()
+        for (i in 0 until items.length()) {
+            val it = items.getJSONObject(i)
+            if (it.getInt("id") != id) rest.put(it)
+        }
+        save(ctx, rest)
+    }
+
+    fun notificationsEnabled(ctx: Context): Boolean {
+        val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+        return nm.areNotificationsEnabled()
+    }
+
+    fun notifyNow(ctx: Context, id: Int, title: String, text: String) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                ctx.checkSelfPermission("android.permission.POST_NOTIFICATIONS") !=
+                PackageManager.PERMISSION_GRANTED
+            ) return
+            ensureChannel(ctx)
+            val nm = ctx.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
+            val b: Notification.Builder = if (Build.VERSION.SDK_INT >= 26) {
+                Notification.Builder(ctx, CHANNEL_ID)
+            } else {
+                @Suppress("DEPRECATION")
+                Notification.Builder(ctx)
+                    .setPriority(Notification.PRIORITY_HIGH)
+                    .setDefaults(Notification.DEFAULT_ALL)
+            }
+            b.setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                .setContentTitle(if (title.isEmpty()) "Mido" else title)
+                .setContentText(text)
+                .setAutoCancel(true)
+                .setCategory(Notification.CATEGORY_REMINDER)
+            val launch = ctx.packageManager.getLaunchIntentForPackage(ctx.packageName)
+            if (launch != null) {
+                b.setContentIntent(
+                    PendingIntent.getActivity(
+                        ctx, id, launch,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                )
+            }
+            nm.notify(id, b.build())
+        } catch (t: Throwable) {
+        }
+    }
+}
+
+class ReminderReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        val id = intent.getIntExtra("id", 0)
+        ReminderNative.notifyNow(
+            context,
+            id,
+            intent.getStringExtra("title") ?: "",
+            intent.getStringExtra("text") ?: ""
+        )
+        ReminderNative.forget(context, id)
+    }
+}
+
+class BootReceiver : BroadcastReceiver() {
+    override fun onReceive(context: Context, intent: Intent) {
+        ReminderNative.restore(context)
+    }
+}

@@ -7,6 +7,7 @@ import '../data/models.dart';
 import 'backup_screen.dart';
 import 'common.dart';
 import 'editor_screen.dart';
+import '../reminder.dart';
 import 'reminder_picker.dart';
 import 'settings_screen.dart';
 import 'trash_screen.dart';
@@ -285,6 +286,7 @@ class _HomeScreenState extends State<HomeScreen> {
         );
         if (r == null) return;
         vault.setReminder(n.id, r.clear ? null : r.at);
+        if (!r.clear && mounted) await reminderService.ensureNativePermission(context);
       case 'color':
         final c = await pickNoteColor(context, n.color);
         if (c != null) vault.setColor(n.id, c);

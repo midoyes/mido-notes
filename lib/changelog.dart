@@ -9,6 +9,19 @@ class ChangelogEntry {
 
 const List<ChangelogEntry> kChangelog = <ChangelogEntry>[
   ChangelogEntry(
+    '2.9.1',
+    [
+      'Android 提醒改用系統通知與鬧鐘：App 關閉或螢幕鎖定時也會跳出通知並響鈴（只顯示標題）。',
+      '手機重開機或 App 更新後自動重新排程；第一次設定提醒會詢問通知權限。',
+      'Windows 修正：最小化或自動鎖定時，提醒到期也會響聲、拉出視窗並跳出提醒（App 需在執行中）。',
+    ],
+    [
+      'On Android, reminders now use system notifications and alarms: they alert even when the app is closed or the screen is locked (title only).',
+      'Reminders are rescheduled automatically after a reboot or update; the first reminder asks for notification permission.',
+      'Windows fix: due reminders now sound, raise the window and show a dialog even when minimized or auto-locked (the app must be running).',
+    ],
+  ),
+  ChangelogEntry(
     '2.8.0',
     [
       '新增記事提醒：每則筆記可設定提醒日期與時間，時間到響鈴並跳出對話框（只顯示標題）。',
@@ -88,47 +101,99 @@ const List<ChangelogEntry> kChangelog = <ChangelogEntry>[
   ),
   ChangelogEntry(
     '2.6.3',
-    ['Android 安裝檔只包含 64 位元 ARM，檔案大小約縮小一半，辨識與功能不變。', '修正建置結尾「磁碟空間不足」造成的紅色 X。'],
-    ['The Android APK now includes only 64-bit ARM, roughly halving its size; recognition and features unchanged.', 'Fixed the build ending with a "no space left" red X.'],
+    ['Android 安裝檔只包含 64 位元 ARM，檔案大小約縮小一半，功能不變。'],
+    ['The Android APK now includes only 64-bit ARM, roughly halving its size; features unchanged.'],
   ),
   ChangelogEntry(
     '2.6.2',
     [
-      '筆記內搜尋跳到每個吻合的關鍵字時，都會置中並以深色標示；從首頁搜尋點進記事本，第一個吻合處也置中。',
-      '首頁長按記事本會跳出與右上角「⋮」相同的選單；繼續按住拖動仍可自由移動位置。',
-      '新增「複製到資料夾」：自動命名（原名 複製），附件一併複製。',
+      '首頁長按記事本：選單不再干擾拖曳，長按後繼續拖動就能移動位置。',
+      '選單新增「複製到資料夾」：自動命名（原名 複製），附件一併複製。',
     ],
     [
-      'In-note search centers every match with a stronger highlight; the first match is centered when opened from home search.',
-      'Long-pressing a note on the home screen opens the same menu as "⋮"; keep holding and drag to move it as before.',
+      'Long-press menu no longer interferes with dragging; keep holding and drag to reorder.',
       'New "Copy to folder": copies the note with an automatic name (Name Copy), attachments included.',
     ],
   ),
   ChangelogEntry(
-    '2.5.1',
+    '2.6.1',
+    ['筆記內搜尋置中改用實際排版位置，修正 Windows 跳到第一行、Android 位置不固定。'],
+    ['In-note search centering now uses the real layout position (fixes Windows jumping to the first line and inconsistent Android positions).'],
+  ),
+  ChangelogEntry(
+    '2.6.0',
     [
-      '圖片轉文字新增「AI 辨識（PaddleOCR）」，Windows 與 Android 皆支援，內建離線模型、預設使用，失敗時自動改用標準引擎。',
-      '對路徑、程式碼、英文與符號多的畫面，以及拍螢幕的照片，辨識明顯更準確；結果依原本位置排列。',
-      '因為內建 AI 模型，安裝檔會比以前大不少。',
+      '筆記內搜尋跳到每個吻合的關鍵字時，都置中顯示；從首頁搜尋點進筆記，第一個吻合處也置中。',
+      '首頁長按記事本會跳出與右上角「⋮」相同的選單；繼續按住拖動仍是自由移動。',
     ],
     [
-      'Image to text now has "AI recognition (PaddleOCR)" on Windows and Android: bundled offline model, used by default, with automatic fallback to the standard engine.',
-      'Clearly more accurate on paths, code, English / symbol-heavy screens and photos of screens; the result keeps its original layout.',
-      'Because the AI model is bundled, the installer is noticeably larger than before.',
+      'In-note search centers every match on screen; the first match is centered when opened from home search.',
+      'Long-pressing a note on the home screen opens the same menu as "⋮"; keep holding and drag to move it as before.',
     ],
   ),
   ChangelogEntry(
+    '2.5.1',
+    ['修正 Android 版 AI 辨識模型沒有放進安裝包的問題。'],
+    ['Fixed the AI recognition model not being bundled into the Android build.'],
+  ),
+  ChangelogEntry(
+    '2.5.0',
+    ['Android 圖片轉文字：新增內建離線的「AI 辨識（PaddleOCR）」，預設使用，失敗時自動改用 ML Kit。'],
+    ['Android image to text: new bundled offline "AI recognition (PaddleOCR)", used by default, falling back to ML Kit on failure.'],
+  ),
+  ChangelogEntry(
+    '2.4.2',
+    ['Windows 圖片轉文字：預設使用 AI 辨識，失敗時自動退回系統內建辨識。'],
+    ['Windows image to text: AI recognition by default, with automatic fallback to the built-in OCR.'],
+  ),
+  ChangelogEntry(
+    '2.4.1',
+    ['AI 辨識改用官方 Python 執行環境，避免被防毒軟體誤刪。'],
+    ['AI recognition now uses the official Python runtime to avoid antivirus false positives.'],
+  ),
+  ChangelogEntry(
+    '2.4.0',
+    ['Windows 圖片轉文字：新增內建離線的「AI 辨識（PaddleOCR）」引擎，在辨識視窗切換。'],
+    ['Windows image to text: new bundled offline "AI recognition (PaddleOCR)" engine, switch it in the recognition window.'],
+  ),
+  ChangelogEntry(
     '2.3.1',
+    ['修正 Android 版圖片轉文字辨識失敗（NullPointerException）。'],
+    ['Fixed Android image-to-text failing with a NullPointerException.'],
+  ),
+  ChangelogEntry(
+    '2.3.0',
+    ['圖片轉文字：新增「在圖上選取文字」，直接在圖片上點選或框選要複製的內容。'],
+    ['Image to text: new "Select text on the image" — tap or drag over the picture to choose what to copy.'],
+  ),
+  ChangelogEntry(
+    '2.2.4',
+    ['圖片轉文字：依位置還原欄位排列（標題 : 內容對齊），可用「保留排列」切換。'],
+    ['Image to text: restores column layout from word positions; toggle with "Keep layout".'],
+  ),
+  ChangelogEntry(
+    '2.2.3',
+    ['圖片轉文字：新增「框選要辨識的範圍」；Windows 自動模式加入英文引擎與縮小處理。'],
+    ['Image to text: new "Select area" crop; Windows Auto mode also tries the English engine and a downscaled variant.'],
+  ),
+  ChangelogEntry(
+    '2.2.2',
+    ['Windows 圖片轉文字：預設「自動」，試多種影像處理並挑最好的結果（深色底也能辨識）。'],
+    ['Windows image to text: defaults to "Auto", trying several image treatments and keeping the best (works on dark backgrounds).'],
+  ),
+  ChangelogEntry(
+    '2.2.1',
+    ['Windows 圖片轉文字：新增加強影像、反相，以及「剪貼簿截圖轉文字」（Win+Shift+S 後直接辨識）。'],
+    ['Windows image to text: new enhance / invert options and "clipboard screenshot to text" (Win+Shift+S, then recognize).'],
+  ),
+  ChangelogEntry(
+    '2.2.0',
     [
-      '新增圖片轉文字：手機可拍照掃描或選圖；已存的附件圖片也能辨識；Windows 可選圖或用 Win+Shift+S 截圖後直接辨識。',
-      '可框選要辨識的範圍，並依文字位置還原原本的排列（標題 : 內容對齊）。',
-      '「在圖上選取文字」：直接在圖片上點選或框選要複製的內容。',
+      '新增圖片轉文字：手機可拍照掃描或選圖辨識；已存的附件圖片也能辨識；Windows 使用系統內建文字辨識。',
       '辨識結果先顯示可編輯的視窗，確認後插入筆記；全程離線，圖片不會上傳。',
     ],
     [
-      'New image to text: scan with the phone camera or pick a photo; saved image attachments can be recognized; on Windows pick an image or use a Win+Shift+S screenshot.',
-      'Select the area to recognize, and the original layout (aligned "label : value") is restored from word positions.',
-      '"Select text on the image": tap or drag over the picture to choose what to copy.',
+      'New image to text: scan with the phone camera or pick a photo; saved image attachments can be recognized too; Windows uses its built-in text recognition.',
       'The result is shown in an editable window before inserting into the note; fully offline, images are never uploaded.',
     ],
   ),

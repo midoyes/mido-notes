@@ -48,6 +48,41 @@ class MainActivity : FlutterFragmentActivity() {
                     } catch (t: Throwable) {
                     }
                     result.success(null)
+                } else if (call.method == "schedule") {
+                    try {
+                        val raw = call.argument<String>("items") ?: "[]"
+                        ReminderNative.schedule(applicationContext, org.json.JSONArray(raw))
+                        result.success(null)
+                    } catch (t: Throwable) {
+                        result.error("schedule", t.toString(), null)
+                    }
+                } else if (call.method == "notificationsEnabled") {
+                    result.success(ReminderNative.notificationsEnabled(applicationContext))
+                } else if (call.method == "canScheduleExact") {
+                    result.success(ReminderNative.canExact(applicationContext))
+                } else if (call.method == "requestNotificationPermission") {
+                    if (android.os.Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission("android.permission.POST_NOTIFICATIONS") !=
+                        android.content.pm.PackageManager.PERMISSION_GRANTED
+                    ) {
+                        ReminderNative.ensureChannel(applicationContext)
+                        requestPermissions(arrayOf("android.permission.POST_NOTIFICATIONS"), 7311)
+                    } else {
+                        ReminderNative.ensureChannel(applicationContext)
+                    }
+                    result.success(null)
+                } else if (call.method == "openExactAlarmSettings") {
+                    try {
+                        if (android.os.Build.VERSION.SDK_INT >= 31) {
+                            val i = android.content.Intent(
+                                android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM,
+                                android.net.Uri.parse("package:" + packageName)
+                            )
+                            startActivity(i)
+                        }
+                    } catch (t: Throwable) {
+                    }
+                    result.success(null)
                 } else {
                     result.notImplemented()
                 }

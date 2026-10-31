@@ -63,6 +63,26 @@ if "USE_BIOMETRIC" not in s:
         '<uses-permission android:name="android.permission.USE_BIOMETRIC"/>\n    <application',
         1,
     )
+for perm in ("POST_NOTIFICATIONS", "SCHEDULE_EXACT_ALARM", "RECEIVE_BOOT_COMPLETED", "VIBRATE"):
+    if perm not in s:  # 記事提醒（系統通知）
+        s = s.replace(
+            "<application",
+            f'<uses-permission android:name="android.permission.{perm}"/>\n    <application',
+            1,
+        )
+if "ReminderReceiver" not in s:
+    pkg = m.group(1)
+    receivers = (
+        f'    <receiver android:name="{pkg}.ReminderReceiver" android:exported="false"/>\n'
+        f'    <receiver android:name="{pkg}.BootReceiver" android:exported="true">\n'
+        '      <intent-filter>\n'
+        '        <action android:name="android.intent.action.BOOT_COMPLETED"/>\n'
+        '        <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>\n'
+        '      </intent-filter>\n'
+        '    </receiver>\n'
+    )
+    assert "</application>" in s
+    s = s.replace("</application>", receivers + "  </application>", 1)
 if re.search(r'<application[^>]*android:label="', s):
     s = re.sub(r'(<application[^>]*?android:label=")[^"]*(")', rf"\g<1>{APP_LABEL}\g<2>", s, count=1)
 else:
@@ -225,6 +245,9 @@ for name, snippet in (("build.gradle.kts", ORT_KTS), ("build.gradle", ORT_GROOVY
 ai_kt = (OVERLAY / "AiOcr.kt.tmpl").read_text(encoding="utf-8").replace("__PACKAGE__", m.group(1))
 (main_activity.parent / "AiOcr.kt").write_text(ai_kt, encoding="utf-8")
 print("AiOcr.kt written")
+rem_kt = (OVERLAY / "ReminderNative.kt.tmpl").read_text(encoding="utf-8").replace("__PACKAGE__", m.group(1))
+(main_activity.parent / "ReminderNative.kt").write_text(rem_kt, encoding="utf-8")
+print("ReminderNative.kt written")
 
 
 def fetch_ai_models() -> bool:
