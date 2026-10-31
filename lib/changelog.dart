@@ -9,6 +9,17 @@ class ChangelogEntry {
 
 const List<ChangelogEntry> kChangelog = <ChangelogEntry>[
   ChangelogEntry(
+    '2.9.2',
+    [
+      '自動鎖定設為 30 秒時，前景閒置 30 秒即鎖定（原本最少 60 秒）。',
+      '首頁長按選單在矮視窗時可捲動，不會超出畫面。',
+    ],
+    [
+      'With the 30-second auto-lock setting the app now locks after 30 seconds of inactivity (was at least 60).',
+      'The home long-press menu scrolls on short windows instead of running off screen.',
+    ],
+  ),
+  ChangelogEntry(
     '2.9.1',
     [
       'Android 提醒改用系統通知與鬧鐘：App 關閉或螢幕鎖定時也會跳出通知並響鈴（只顯示標題）。',

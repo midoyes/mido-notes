@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:math';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -55,7 +54,8 @@ class _LockGuardState extends State<LockGuard> with WidgetsBindingObserver {
   void _resetIdle() {
     _idle?.cancel();
     if (vault.status != VaultStatus.unlocked) return;
-    final seconds = max(appSettings.lockSeconds, 60);
+    // 「立即」只管離開 App 時；前景閒置仍用 60 秒，其餘照設定（30 秒就是 30 秒）
+    final seconds = appSettings.lockSeconds <= 0 ? 60 : appSettings.lockSeconds;
     _idle = Timer(Duration(seconds: seconds), () {
       if (!vault.externalBusy) vault.lock();
     });

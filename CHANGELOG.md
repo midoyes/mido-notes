@@ -1,5 +1,17 @@
 # 更新紀錄
 
+## 2.9.2
+修正與改善：
+- 自動鎖定：設定「30 秒」時，App 在前景閒置 30 秒就會鎖定（原本最少等 60 秒）。
+- 首頁長按選單：視窗很矮（手機橫放、Windows 小視窗）時，選單加上最大高度並可捲動，不會超出畫面。
+- README 安全說明更正：除了手動檢查更新，也說明選用的 Google 雲端同步（預設關閉、只上傳加密備份）。
+
+English:
+Fixes and improvements:
+- Auto-lock: with the "30 seconds" setting the app now locks after 30 seconds of foreground inactivity (it used to wait at least 60 seconds).
+- Home long-press menu: on short windows (phone in landscape, small Windows window) the menu now has a maximum height and scrolls instead of running off screen.
+- README security notes corrected: besides the manual update check they now describe the optional Google Drive sync (off by default, uploads only an encrypted backup).
+
 ## 2.9.1
 新功能：
 - Android 提醒改用系統通知與系統鬧鐘：即使 App 已關閉、被滑掉或螢幕鎖定，時間到時也會跳出通知並響鈴／震動；通知只顯示記事標題（不顯示內容），點通知打開 App，解鎖後會顯示提醒對話框並可打開記事。

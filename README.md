@@ -42,6 +42,7 @@ Encrypted notes and password manager for Android and Windows, built with Flutter
 
 | Version | Highlights / 重點 |
 |---|---|
+| 2.9.2 | Auto-lock 30 s honored; long-press menu scrolls on short windows; README fix / 自動鎖定 30 秒生效；長按選單可捲動；README 更正 |
 | 2.9.1 | Android reminders as system notifications (work when app closed/locked, title only); Windows reminders raise the window and sound even when minimized/locked / Android 提醒改用系統通知（App 關閉或鎖定也會響，只顯示標題）；Windows 最小化或鎖定時也會響聲並拉出視窗 |
 | 2.8.0 | Note reminders (date/time, ring + dialog with title only) / 記事提醒（設定日期時間、響鈴並跳出只顯示標題的對話框） |
 | 2.7.2 | Sync & data-integrity fixes (incomplete-attachment guard, folder sync, unsaved-data recovery) / 同步與資料完整性修正 |
@@ -71,8 +72,8 @@ Full history: [CHANGELOG.md](CHANGELOG.md) or **Settings → About → Version h
   以隨機 256 位元資料金鑰（DEK）搭配 AES-256-GCM 加密所有內容。
 - The master password goes through PBKDF2-HMAC-SHA256 (400,000 rounds) and only wraps the DEK.
   主密碼經 PBKDF2-HMAC-SHA256（40 萬次）處理，只用來包覆 DEK。
-- Everything stays on the device. The app never uploads your data; the only network call is the optional manual update check to the GitHub API.
-  資料全部留在你的裝置上，App 不會上傳任何資料；唯一的網路連線是你手動按下的檢查更新（GitHub API）。
+- Everything stays on the device by default. The only network calls are the manual update check (GitHub API) and the optional Google Drive sync, which is off by default and uploads only an end-to-end encrypted backup (AES-256-GCM, with a separate sync password) to the app's private Drive folder.
+  資料預設全部留在你的裝置上。僅有的網路連線是手動檢查更新（GitHub API），以及選用的 Google 雲端同步（預設關閉，只會把端對端加密的備份——AES-256-GCM、另設同步密碼——上傳到 App 專用的雲端空間）。
 - **If you forget the master password there is no recovery and no backdoor.**
   **忘記主密碼就無法復原，也沒有任何後門。**
 - Not independently audited. Use at your own risk. 自製 App，未經第三方資安審計，請自行評估風險。

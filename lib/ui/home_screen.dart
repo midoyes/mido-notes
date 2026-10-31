@@ -1,3 +1,4 @@
+import 'dart:math' show min;
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -47,7 +48,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final items = noteMenuItems(n);
     final size = MediaQuery.of(context).size;
     const w = 248.0;
-    final h = items.length * 48.0 + 16;
+    final maxH = size.height - 16;
+    final h = min(items.length * 48.0 + 16, maxH);
     var left = pos.dx;
     if (left > size.width - w - 8) left = size.width - w - 8;
     if (left < 8) left = 8;
@@ -83,7 +85,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 borderRadius: BorderRadius.circular(12),
                 color: cs.surfaceContainerHigh,
                 clipBehavior: Clip.antiAlias,
-                child: Padding(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxHeight: maxH),
+                  child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(vertical: 8),
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
@@ -106,6 +110,7 @@ class _HomeScreenState extends State<HomeScreen> {
                           ),
                         ),
                     ],
+                  ),
                   ),
                 ),
               ),
