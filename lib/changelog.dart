@@ -9,6 +9,17 @@ class ChangelogEntry {
 
 const List<ChangelogEntry> kChangelog = <ChangelogEntry>[
   ChangelogEntry(
+    '2.10.0',
+    [
+      '設定提醒的自訂日期改成月曆：顯示農曆、節氣與節日，已有提醒的日子有紅點。',
+      '農曆與節日只在繁體中文介面顯示，節日標示僅供參考（不含補假、補班）。',
+    ],
+    [
+      'Custom reminder date is now a month calendar with lunar dates, solar terms and holidays; days with reminders show a red dot.',
+      'Lunar dates and holidays appear only in the Traditional Chinese interface; holiday marks are for reference only.',
+    ],
+  ),
+  ChangelogEntry(
     '2.9.2',
     [
       '自動鎖定設為 30 秒時，前景閒置 30 秒即鎖定（原本最少 60 秒）。',

@@ -42,6 +42,7 @@ Encrypted notes and password manager for Android and Windows, built with Flutter
 
 | Version | Highlights / 重點 |
 |---|---|
+| 2.10.0 | Reminder date picker is now a month calendar with lunar dates, solar terms, holidays and reminder dots / 提醒日期改為月曆，顯示農曆、節氣、節日，已有提醒的日子有圓點 |
 | 2.9.2 | Auto-lock 30 s honored; long-press menu scrolls on short windows; README fix / 自動鎖定 30 秒生效；長按選單可捲動；README 更正 |
 | 2.9.1 | Android reminders as system notifications (work when app closed/locked, title only); Windows reminders raise the window and sound even when minimized/locked / Android 提醒改用系統通知（App 關閉或鎖定也會響，只顯示標題）；Windows 最小化或鎖定時也會響聲並拉出視窗 |
 | 2.8.0 | Note reminders (date/time, ring + dialog with title only) / 記事提醒（設定日期時間、響鈴並跳出只顯示標題的對話框） |

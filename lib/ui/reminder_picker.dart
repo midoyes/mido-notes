@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../i18n.dart';
+import 'calendar_picker.dart';
 import 'common.dart';
 
 /// 選擇提醒時間的結果：[clear] 為 true 代表清除提醒。
@@ -68,11 +69,11 @@ Future<ReminderResult?> pickReminder(
   }
   if (!context.mounted) return null;
   final base = (current != null && current.isAfter(now)) ? current : now;
-  final d = await showDatePicker(
-    context: context,
-    initialDate: base,
-    firstDate: DateTime(now.year, now.month, now.day),
-    lastDate: DateTime(now.year + 5, 12, 31),
+  final d = await pickCalendarDate(
+    context,
+    initial: base,
+    first: DateTime(now.year, now.month, now.day),
+    last: DateTime(now.year + 5, 12, 31),
   );
   if (d == null || !context.mounted) return null;
   final t = await showTimePicker(

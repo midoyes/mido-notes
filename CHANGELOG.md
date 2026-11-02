@@ -1,5 +1,19 @@
 # 更新紀錄
 
+## 2.10.0
+新功能：
+- 設定提醒的「自訂日期」改成月曆畫面：可前後切換月份，每一格顯示農曆日期，並標示節氣與節日（春節、元宵、端午、中秋、除夕、元旦、和平紀念日、勞動節、國慶日等，節日為藍色），週末標紅、今天加框。
+- 已經有提醒的日期，右上角會有紅色小圓點，選日期時一眼看出哪天已排提醒。
+- 選定日期後下方會顯示完整日期與農曆（例如「農曆十月初二」），按「確定」再選時間。
+- 農曆與節日標示只在繁體中文介面顯示。節日標示僅供參考，不含政府另行公布的補假與補班日。
+
+English:
+New feature:
+- The custom date in "Set reminder" is now a month calendar: switch months with the arrows; every day shows its lunar date, with solar terms and holidays marked (Lunar New Year, Lantern, Dragon Boat, Mid-Autumn, New Year's Eve, New Year's Day, Peace Memorial Day, Labor Day, National Day, etc. — holidays in blue); weekends in red, today outlined.
+- Days that already have a reminder get a small red dot, so you can see at a glance which days are taken.
+- The selected date is shown in full with its lunar date below the grid; press OK, then choose the time.
+- Lunar dates and holiday marks appear only in the Traditional Chinese interface. Holiday marks are for reference only and do not include government-announced make-up days off / working days.
+
 ## 2.9.2
 修正與改善：
 - 自動鎖定：設定「30 秒」時，App 在前景閒置 30 秒就會鎖定（原本最少等 60 秒）。
