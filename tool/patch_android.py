@@ -329,3 +329,27 @@ for name, snippet in (("build.gradle.kts", ABI_KTS), ("build.gradle", ABI_GROOVY
             app_gradle.write_text(text + snippet, encoding="utf-8")
         print(f"abiFilters arm64-v8a -> {app_gradle.relative_to(ROOT)}")
         break
+
+# 10. 關掉 release 的 lint 檢查（lintVital*）。
+#     新版 Android lint 在 JDK 17 上分析某些外掛（例如 image_picker_android）的原始碼時會自己當掉
+#     （NoSuchMethodError: List.removeLast），導致整個建置失敗；這些檢查對 APK 內容沒有影響。
+LINT_KTS = '''
+// --- Mido筆記：略過 lintVital（避免 lint 工具本身的錯誤讓建置失敗）---
+gradle.taskGraph.whenReady {
+    allTasks.filter { it.name.startsWith("lintVital") }.forEach { it.enabled = false }
+}
+'''
+LINT_GROOVY = '''
+// --- Mido筆記：略過 lintVital（避免 lint 工具本身的錯誤讓建置失敗）---
+gradle.taskGraph.whenReady { graph ->
+    graph.allTasks.findAll { it.name.startsWith('lintVital') }.each { it.enabled = false }
+}
+'''
+for name, snippet in (("build.gradle.kts", LINT_KTS), ("build.gradle", LINT_GROOVY)):
+    root_gradle = ANDROID / name
+    if root_gradle.exists():
+        text = root_gradle.read_text(encoding="utf-8")
+        if "略過 lintVital" not in text:
+            root_gradle.write_text(text + snippet, encoding="utf-8")
+        print(f"lintVital disabled -> {root_gradle.relative_to(ROOT)}")
+        break

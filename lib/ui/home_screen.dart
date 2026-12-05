@@ -4,6 +4,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 
 import '../app_state.dart';
+import '../data/inline_image.dart';
 import '../data/models.dart';
 import 'backup_screen.dart';
 import 'common.dart';
@@ -328,7 +329,7 @@ class _HomeScreenState extends State<HomeScreen> {
   Iterable<String> _searchTexts(Note n) sync* {
     yield n.title;
     if (n.locked) return; // 鎖定的筆記只比對標題
-    yield n.body;
+    yield bodyPlain(n.body);
     yield n.site;
     for (final c in n.credentials) {
       yield c.username;
@@ -1213,10 +1214,10 @@ class _NoteCard extends StatelessWidget {
         for (final c in note.credentials)
           if (c.username.isNotEmpty) c.username,
         if (note.site.isNotEmpty) note.site,
-        if (note.body.trim().isNotEmpty) note.body.trim(),
+        if (note.body.trim().isNotEmpty) bodyPlain(note.body).trim(),
       ].join('\n');
     }
-    return note.body.trim();
+    return bodyPlain(note.body).trim();
   }
 
   @override

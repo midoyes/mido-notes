@@ -566,4 +566,10 @@ const Map<String, String> kEn = <String, String>{
   '（沒有內容）': '(empty)',
   '（略過 {} 組完全相同的）': ' ({} identical skipped)',
   '🔒 已鎖定，點開後輸入鎖定密碼': '🔒 Locked. Tap and enter the lock password',
+  '貼上圖片': 'Paste image',
+  '剪貼簿裡沒有圖片。': 'No image on the clipboard.',
+  '只能拖入圖片檔。': 'Only image files can be dropped.',
+  '插入圖片到內文': 'Insert image into the note',
+  '貼上剪貼簿的圖片到內文': 'Paste clipboard image into the note',
+  '[圖片]': '[Image]',
 };

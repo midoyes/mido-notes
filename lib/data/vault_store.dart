@@ -11,6 +11,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:uuid/uuid.dart';
 
 import '../crypto/vault_crypto.dart';
+import 'inline_image.dart';
 import 'login_import.dart';
 import 'models.dart';
 import '../i18n.dart';
@@ -692,26 +693,30 @@ class VaultStore extends ChangeNotifier {
       k++;
     }
     final newImages = <String>[];
+    final idMap = <String, String>{};
     for (final id in src.imageIds) {
       final bytes = await loadImage(id);
       if (bytes == null) continue;
+      final String nid;
       if (isMediaId(id)) {
         final parts = id.split('-');
-        newImages.add(await addMedia(
+        nid = await addMedia(
           bytes,
           video: id.startsWith('vid-'),
           ext: parts.length > 2 ? parts[1] : '',
-        ));
+        );
       } else {
-        newImages.add(await addImage(bytes));
+        nid = await addImage(bytes);
       }
+      newImages.add(nid);
+      idMap[id] = nid;
     }
     final now = DateTime.now();
     final copy = Note(
       id: _uuid.v4(),
       type: src.type,
       title: title,
-      body: src.body,
+      body: remapInlineIds(src.body, idMap),
       site: src.site,
       credentials: [for (final c in src.credentials) Credential(username: c.username, password: c.password)],
       fields: [for (final f in src.fields) CustomField(label: f.label, value: f.value, secret: f.secret)],

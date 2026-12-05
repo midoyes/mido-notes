@@ -1,5 +1,25 @@
 # 更新紀錄
 
+## 2.11.1
+新功能：
+- 記事內文可以直接放圖片：在內文裡「貼上」圖片，圖片就會顯示在游標的位置，跟文字排在一起（原本的「附件」仍然可以用，兩者並存）。
+- Windows：複製圖片或用 Win+Shift+S 截圖後，在內文按 Ctrl+V 貼上；也可以把圖片檔直接拖進內文區；或在內文按滑鼠右鍵選「貼上圖片」。
+- Android：從其他 App（例如相簿、瀏覽器、LINE）複製圖片後，在內文長按選「貼上圖片」；使用 Gboard 時，也可以直接從鍵盤的剪貼簿貼上圖片。
+- 新增「插入圖片到內文」「貼上剪貼簿的圖片到內文」兩個選項（附件按鈕裡），可從相簿或剪貼簿選圖。
+- 內文圖片和附件一樣加密儲存，會跟著備份、雲端同步；點圖片可放大，在放大畫面按刪除即可移除。
+- 把游標放在圖片旁按退格鍵，就能刪除整張圖片。Markdown 預覽、匯出、複製筆記也都支援內文圖片。
+- 過大的圖片會自動縮小（最長邊 1920 像素）再儲存。
+
+English:
+New feature:
+- You can now put images directly in the note body: paste an image and it appears at the cursor, laid out with the text (the existing attachments still work alongside).
+- Windows: copy an image or take a screenshot with Win+Shift+S, then press Ctrl+V in the body; you can also drag an image file into the body area, or right-click and choose "Paste image".
+- Android: copy an image from another app (gallery, browser, LINE…), then long-press in the body and choose "Paste image"; with Gboard you can also paste an image straight from the keyboard's clipboard.
+- New "Insert image into the note" and "Paste clipboard image into the note" options in the attachment menu.
+- Body images are stored encrypted like attachments and go along with backups and cloud sync; tap one to enlarge it, and press delete in the viewer to remove it.
+- Press backspace next to an image to delete it. Markdown preview, export and duplicating a note all support body images.
+- Very large images are downscaled automatically (longest side 1920 px) before saving.
+
 ## 2.10.0
 新功能：
 - 設定提醒的「自訂日期」改成月曆畫面：可前後切換月份，每一格顯示農曆日期，並標示節氣與節日（春節、元宵、端午、中秋、除夕、元旦、和平紀念日、勞動節、國慶日等，節日為藍色），週末標紅、今天加框。

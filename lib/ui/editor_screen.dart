@@ -5,6 +5,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
+import 'package:flutter/services.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:image_picker/image_picker.dart';
 
@@ -19,7 +21,9 @@ import 'format_bar.dart';
 import 'markdown_view.dart';
 import 'media_utils.dart';
 import 'ocr_dialog.dart';
+import '../clip_image.dart';
 import '../ocr.dart';
+import '../data/inline_image.dart';
 import 'record_dialog.dart';
 import '../reminder.dart';
 import 'reminder_picker.dart';
@@ -31,6 +35,101 @@ class _HighlightController extends TextEditingController {
 
   List<TextRange> matches = const <TextRange>[];
   int current = -1; // 目前選取的那一個，用比較深的顏色標示
+
+  // ── 內文圖片：文字裡每張圖片佔一個 U+FFFC，圖片資料依序放在 [imgs] ──
+  final List<InlineImg> imgs = <InlineImg>[];
+  Widget Function(BuildContext, InlineImg)? inlineBuilder;
+
+  /// 載入存檔的內文：把 `![圖片](mido-img:…)` 換成單一佔位字元。
+  void loadStored(String stored) {
+    imgs.clear();
+    final b = StringBuffer();
+    var pos = 0;
+    for (final m in kInlineMarker.allMatches(stored)) {
+      b.write(stored.substring(pos, m.start));
+      b.write(kInlineChar);
+      imgs.add(InlineImg(
+        m.group(1)!,
+        int.tryParse(m.group(2) ?? '') ?? 0,
+        int.tryParse(m.group(3) ?? '') ?? 0,
+      ));
+      pos = m.end;
+    }
+    b.write(stored.substring(pos));
+    text = b.toString();
+  }
+
+  /// 存檔用的內文：佔位字元換回圖片標記。
+  String stored() {
+    if (imgs.isEmpty && !text.contains(kInlineChar)) return text;
+    final b = StringBuffer();
+    var k = 0;
+    for (var i = 0; i < text.length; i++) {
+      final c = text[i];
+      if (c == kInlineChar) {
+        if (k < imgs.length) b.write(imgs[k].marker);
+        k++;
+      } else {
+        b.write(c);
+      }
+    }
+    return b.toString();
+  }
+
+  /// 文字被修改後，讓圖片清單跟佔位字元對齊。回傳被刪掉的圖片。
+  /// 從外面貼進來、沒有對應圖片資料的佔位字元會被拿掉。
+  List<InlineImg> reconcile(String oldText) {
+    final nt = text;
+    if (!oldText.contains(kInlineChar) && !nt.contains(kInlineChar)) {
+      return const <InlineImg>[];
+    }
+    final minLen = math.min(oldText.length, nt.length);
+    var p = 0;
+    while (p < minLen && oldText.codeUnitAt(p) == nt.codeUnitAt(p)) {
+      p++;
+    }
+    var sfx = 0;
+    while (sfx < minLen - p &&
+        oldText.codeUnitAt(oldText.length - 1 - sfx) == nt.codeUnitAt(nt.length - 1 - sfx)) {
+      sfx++;
+    }
+    final removedOld = oldText.substring(p, oldText.length - sfx);
+    final inserted = nt.substring(p, nt.length - sfx);
+    final removed = <InlineImg>[];
+    final rc = countInline(removedOld);
+    if (rc > 0) {
+      final before = countInline(oldText.substring(0, p));
+      final end = math.min(before + rc, imgs.length);
+      if (before < end) {
+        removed.addAll(imgs.sublist(before, end));
+        imgs.removeRange(before, end);
+      }
+    }
+    final ic = countInline(inserted);
+    if (ic > 0) {
+      final fixed = nt.substring(0, p) + inserted.replaceAll(kInlineChar, '') + nt.substring(nt.length - sfx);
+      final off = math.max(0, math.min(fixed.length, selection.baseOffset - ic));
+      value = TextEditingValue(text: fixed, selection: TextSelection.collapsed(offset: off));
+    }
+    return removed;
+  }
+
+  /// 刪掉某張圖片的佔位字元（例如在圖片檢視畫面按了刪除）。
+  void removeImg(String id) {
+    final k = imgs.indexWhere((e) => e.id == id);
+    if (k < 0) return;
+    imgs.removeAt(k);
+    var n = -1;
+    for (var i = 0; i < text.length; i++) {
+      if (text[i] == kInlineChar && ++n == k) {
+        value = TextEditingValue(
+          text: text.substring(0, i) + text.substring(i + 1),
+          selection: TextSelection.collapsed(offset: i),
+        );
+        return;
+      }
+    }
+  }
 
   void setMatches(List<TextRange> m, int cur) {
     matches = m;
@@ -44,6 +143,30 @@ class _HighlightController extends TextEditingController {
     TextStyle? style,
     required bool withComposing,
   }) {
+    if (imgs.isNotEmpty && inlineBuilder != null && text.contains(kInlineChar)) {
+      final kids = <InlineSpan>[];
+      var k = 0;
+      var pos = 0;
+      while (true) {
+        final i = text.indexOf(kInlineChar, pos);
+        if (i < 0) {
+          if (pos < text.length) kids.add(TextSpan(text: text.substring(pos)));
+          break;
+        }
+        if (i > pos) kids.add(TextSpan(text: text.substring(pos, i)));
+        if (k < imgs.length) {
+          kids.add(WidgetSpan(
+            alignment: PlaceholderAlignment.middle,
+            child: inlineBuilder!(context, imgs[k]),
+          ));
+        } else {
+          kids.add(const TextSpan(text: kInlineChar));
+        }
+        k++;
+        pos = i + 1;
+      }
+      return TextSpan(style: style, children: kids);
+    }
     if (matches.isEmpty) {
       return super.buildTextSpan(
         context: context,
@@ -191,7 +314,8 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       _inStore = false;
     }
     _title.text = _note.title;
-    _body.text = _note.body;
+    _body.inlineBuilder = _buildInline;
+    _body.loadStored(_note.body);
     _lastBody = _body.text;
     _bodyFocus.addListener(() {
       if (mounted) setState(() {});
@@ -251,6 +375,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   }
 
   void _onBodyChanged() {
+    // 內文圖片：刪掉佔位字元＝刪掉圖片；外面貼進來的佔位字元拿掉
+    for (final r in _body.reconcile(_lastBody)) {
+      _note.imageIds.remove(r.id);
+      _removedImages.add(r.id);
+    }
     // 清單行按 Enter 自動接下一項
     if (!_isLogin) MdFormat.continueList(_body, _lastBody);
     _lastBody = _body.text;
@@ -316,10 +445,10 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
       }
       if (_body.text.trim().isNotEmpty) {
         b.writeln('');
-        b.writeln(_body.text);
+        b.writeln(bodyPlain(_body.stored()));
       }
     } else {
-      b.write(_body.text);
+      b.write(bodyPlain(_body.stored()));
     }
     await exportNoteToFile(
       context,
@@ -334,7 +463,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     if (_deleted || !_dirty) return;
     _note
       ..title = _title.text
-      ..body = _body.text
+      ..body = _body.stored()
       ..site = _site.text
       ..tags = List<String>.of(_tags);
     if (_isLogin) {
@@ -925,6 +1054,150 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     }
   }
 
+
+  // ───────────────────────── 內文圖片（貼上／拖入） ─────────────────────────
+
+  /// Windows：把圖片檔拖進內文區就會插入。
+  Widget _dropWrap(Widget child) {
+    if (!Platform.isWindows) return child;
+    return DropTarget(
+      onDragDone: (d) => _dropFiles([for (final f in d.files) f.path]),
+      child: child,
+    );
+  }
+
+  Widget _buildInline(BuildContext ctx, InlineImg img) {
+    final maxW = math.min(MediaQuery.of(ctx).size.width - 64, 480.0);
+    var w = img.w > 0 ? math.min(img.w.toDouble(), maxW) : maxW;
+    var h = img.w > 0 && img.h > 0 ? w * img.h / img.w : w * 0.75;
+    if (h > 560) {
+      w = w * 560 / h;
+      h = 560;
+    }
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: GestureDetector(
+        onTap: () => _viewImage(img.id),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: SizedBox(
+            width: w,
+            height: h,
+            child: EncryptedImage(
+              id: img.id,
+              fit: BoxFit.contain,
+              cacheWidth: (w * MediaQuery.of(ctx).devicePixelRatio).round(),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// 把圖片放進內文游標的位置（獨立一行）。帳密類筆記沒有內文編輯框，改成一般附件。
+  Future<void> _insertInlineImage(Uint8List raw) async {
+    try {
+      if (_isLogin) {
+        await _attach(await vault.addImage(raw));
+        return;
+      }
+      final p = await prepareInlineImage(raw);
+      final id = await vault.addImage(p.bytes);
+      if (!mounted) return;
+      final t = _body.text;
+      var at = _body.selection.isValid ? _body.selection.start : t.length;
+      at = at.clamp(0, t.length);
+      final before = countInline(t.substring(0, at));
+      final lead = (at == 0 || t[at - 1] == '\n') ? '' : '\n';
+      final tail = (at < t.length && t[at] == '\n') ? '' : '\n';
+      final ins = '$lead$kInlineChar$tail';
+      _body.imgs.insert(math.min(before, _body.imgs.length), InlineImg(id, p.w, p.h));
+      final nt = t.substring(0, at) + ins + t.substring(at);
+      setState(() {
+        _note.imageIds.add(id);
+        _body.value = TextEditingValue(
+          text: nt,
+          selection: TextSelection.collapsed(offset: at + ins.length),
+        );
+        _lastBody = nt;
+      });
+      _touched();
+    } catch (e) {
+      _toast(tr('加入圖片失敗：$e'));
+    }
+  }
+
+  /// 貼上剪貼簿裡的圖片。[quiet] = true 時沒有圖片不提示（Ctrl+V 一般貼文字時用）。
+  Future<void> _pasteImage({bool quiet = false}) async {
+    final bytes = await readClipboardImageAny();
+    if (!mounted) return;
+    if (bytes == null) {
+      if (!quiet) _toast(tr('剪貼簿裡沒有圖片。'));
+      return;
+    }
+    await _insertInlineImage(bytes);
+  }
+
+  /// Windows：Ctrl+V 時，若剪貼簿沒有文字，就看看有沒有圖片（截圖、複製的圖片）。
+  KeyEventResult _onBodyKey(FocusNode node, KeyEvent e) {
+    if (e is KeyDownEvent &&
+        e.logicalKey == LogicalKeyboardKey.keyV &&
+        (HardwareKeyboard.instance.isControlPressed || HardwareKeyboard.instance.isMetaPressed)) {
+      unawaited(_maybePasteImage());
+    }
+    return KeyEventResult.ignored;
+  }
+
+  Future<void> _maybePasteImage() async {
+    await Future<void>.delayed(const Duration(milliseconds: 150));
+    final t = await Clipboard.getData(Clipboard.kTextPlain);
+    if (t?.text?.isNotEmpty ?? false) return;
+    await _pasteImage(quiet: true);
+  }
+
+  Future<void> _dropFiles(List<String> paths) async {
+    var n = 0;
+    for (final p in paths) {
+      if (!isImagePath(p)) continue;
+      try {
+        await _insertInlineImage(await File(p).readAsBytes());
+        n++;
+      } catch (_) {}
+    }
+    if (n == 0 && paths.isNotEmpty) _toast(tr('只能拖入圖片檔。'));
+  }
+
+  /// 從相簿選圖片，直接放進內文。
+  Future<void> _pickInlineImages() async {
+    try {
+      final List<XFile> files;
+      if (_isMobile) {
+        files = await vault.withExternal(
+          () => ImagePicker().pickMultiImage(maxWidth: 1920, maxHeight: 1920, imageQuality: 85),
+        );
+      } else {
+        final r = await vault.withExternal(
+          () => FilePicker.platform.pickFiles(type: FileType.image, allowMultiple: true),
+        );
+        files = [
+          for (final f in r?.files ?? const <PlatformFile>[])
+            if (f.path != null) XFile(f.path!),
+        ];
+      }
+      for (final x in files) {
+        final bytes = await x.readAsBytes();
+        if (_isMobile) {
+          try {
+            await File(x.path).delete(); // 系統留下的未加密暫存檔
+          } catch (_) {}
+        }
+        await _insertInlineImage(bytes);
+      }
+    } catch (e) {
+      _toast(tr('加入圖片失敗：$e'));
+    }
+  }
+
   void _imageSheet() {
     showModalBottomSheet<void>(
       context: context,
@@ -932,6 +1205,24 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (!_isLogin)
+              ListTile(
+                leading: const Icon(Icons.image_outlined),
+                title: Text(tr('插入圖片到內文')),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pickInlineImages();
+                },
+              ),
+            if (!_isLogin)
+              ListTile(
+                leading: const Icon(Icons.content_paste_go_outlined),
+                title: Text(tr('貼上剪貼簿的圖片到內文')),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  _pasteImage();
+                },
+              ),
             ListTile(
               leading: const Icon(Icons.photo_library_outlined),
               title: Text(tr('相片（從相簿選擇）')),
@@ -1289,6 +1580,8 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     if (remove && mounted) {
       setState(() => _note.imageIds.remove(id));
       _removedImages.add(id);
+      _body.removeImg(id);
+      _lastBody = _body.text;
       _touched();
     }
   }
@@ -1301,7 +1594,9 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         scrollDirection: Axis.horizontal,
         children: [
           for (final id in _note.imageIds)
-            if (isMediaId(id))
+            if (_body.imgs.any((e) => e.id == id))
+              const SizedBox.shrink()
+            else if (isMediaId(id))
               _mediaTile(id)
             else
             Padding(
@@ -1735,7 +2030,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                       ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 200),
                         child: MarkdownView(
-                          text: _body.text,
+                          text: _body.stored(),
                           onToggleTodo: (line) {
                             final nt = MdFormat.toggleTodoLine(_body.text, line);
                             if (nt == null) return;
@@ -1748,25 +2043,54 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                         ),
                       )
                     else
-                      TextField(
-                        key: _bodyKey,
-                        controller: _body,
-                        focusNode: _bodyFocus,
-                        // 點到輸入框外面（例如格式列）不要自動收起鍵盤／失去焦點
-                        onTapOutside: (_) {},
-                        contextMenuBuilder: (ctx, state) =>
-                            AdaptiveTextSelectionToolbar.editableText(
-                          editableTextState: state,
-                        ),
-                        minLines: 10,
-                        maxLines: null,
-                        enableIMEPersonalizedLearning: false,
-                        keyboardType: TextInputType.multiline,
-                        onChanged: (_) => _onBodyChanged(),
-                        decoration: InputDecoration(
-                          hintText: tr('在這裡輸入內容…'),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(vertical: 8),
+                      _dropWrap(
+                        Focus(
+                          canRequestFocus: false,
+                          skipTraversal: true,
+                          onKeyEvent: _onBodyKey,
+                          child: TextField(
+                            key: _bodyKey,
+                            controller: _body,
+                            focusNode: _bodyFocus,
+                            // 點到輸入框外面（例如格式列）不要自動收起鍵盤／失去焦點
+                            onTapOutside: (_) {},
+                            contextMenuBuilder: (ctx, state) =>
+                                AdaptiveTextSelectionToolbar.buttonItems(
+                              anchors: state.contextMenuAnchors,
+                              buttonItems: [
+                                ...state.contextMenuButtonItems,
+                                ContextMenuButtonItem(
+                                  label: tr('貼上圖片'),
+                                  onPressed: () {
+                                    state.hideToolbar();
+                                    _pasteImage();
+                                  },
+                                ),
+                              ],
+                            ),
+                            contentInsertionConfiguration: ContentInsertionConfiguration(
+                              allowedMimeTypes: const <String>[
+                                'image/png',
+                                'image/jpeg',
+                                'image/gif',
+                                'image/webp',
+                              ],
+                              onContentInserted: (KeyboardInsertedContent c) {
+                                final d = c.data;
+                                if (d != null && d.isNotEmpty) _insertInlineImage(d);
+                              },
+                            ),
+                            minLines: 10,
+                            maxLines: null,
+                            enableIMEPersonalizedLearning: false,
+                            keyboardType: TextInputType.multiline,
+                            onChanged: (_) => _onBodyChanged(),
+                            decoration: InputDecoration(
+                              hintText: tr('在這裡輸入內容…'),
+                              border: InputBorder.none,
+                              contentPadding: EdgeInsets.symmetric(vertical: 8),
+                            ),
+                          ),
                         ),
                       ),
                     const SizedBox(height: 16),

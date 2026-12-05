@@ -4,7 +4,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../data/inline_image.dart';
 import '../i18n.dart';
+import 'encrypted_image.dart';
 
 /// 簡易 Markdown 預覽：標題、粗體、斜體、刪除線、行內程式碼、程式碼區塊、
 /// 條列、數字清單、待辦清單、引用、分隔線、連結與表格。全部離線繪製。
@@ -323,6 +325,36 @@ class _MarkdownViewState extends State<MarkdownView> {
     while (i < lines.length) {
       final line = lines[i];
       final t = line.trimRight();
+
+      // 內文圖片
+      final im = kInlineMarker.firstMatch(t.trim());
+      if (im != null && im.start == 0 && im.end == t.trim().length) {
+        final iw = int.tryParse(im.group(2) ?? '') ?? 0;
+        final ih = int.tryParse(im.group(3) ?? '') ?? 0;
+        children.add(Padding(
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          child: LayoutBuilder(
+            builder: (ctx, cons) {
+              var w = cons.maxWidth.isFinite ? cons.maxWidth : 480.0;
+              if (iw > 0) w = w < iw ? w : iw.toDouble();
+              final h = iw > 0 && ih > 0 ? w * ih / iw : w * 0.75;
+              return Align(
+                alignment: Alignment.centerLeft,
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: SizedBox(
+                    width: w,
+                    height: h,
+                    child: EncryptedImage(id: im.group(1)!, fit: BoxFit.contain),
+                  ),
+                ),
+              );
+            },
+          ),
+        ));
+        i++;
+        continue;
+      }
 
       // 程式碼區塊（保留縮排與空行；結尾沒關閉就一路到最後）
       if (t.trimLeft().startsWith('```')) {

@@ -9,6 +9,19 @@ class ChangelogEntry {
 
 const List<ChangelogEntry> kChangelog = <ChangelogEntry>[
   ChangelogEntry(
+    '2.11.1',
+    [
+      '記事內文可以直接貼上／拖入圖片，圖片顯示在游標位置（原本的附件仍可使用）。',
+      'Windows：Ctrl+V、拖入圖片檔、右鍵貼上圖片；Android：長按貼上圖片、Gboard 剪貼簿貼圖。',
+      '內文圖片加密儲存，跟著備份與同步；支援 Markdown 預覽、匯出與複製筆記。',
+    ],
+    [
+      'You can paste or drag images straight into the note body; they show at the cursor (attachments still work).',
+      'Windows: Ctrl+V, drag an image file, or right-click "Paste image"; Android: long-press "Paste image" or paste from the Gboard clipboard.',
+      'Body images are encrypted and go with backups and sync; Markdown preview, export and duplicate are supported.',
+    ],
+  ),
+  ChangelogEntry(
     '2.10.0',
     [
       '設定提醒的自訂日期改成月曆：顯示農曆、節氣與節日，已有提醒的日子有紅點。',

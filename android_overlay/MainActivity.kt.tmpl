@@ -88,6 +88,34 @@ class MainActivity : FlutterFragmentActivity() {
                 }
             }
 
+        // 剪貼簿圖片（從其他 App 複製的圖片，貼到記事內文用）
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mido_notes/clip")
+            .setMethodCallHandler { call, result ->
+                if (call.method == "clipboardImage") {
+                    try {
+                        val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        val clip = cm.primaryClip
+                        var bytes: ByteArray? = null
+                        if (clip != null && clip.itemCount > 0) {
+                            val uri = clip.getItemAt(0).uri
+                            if (uri != null) {
+                                val type = contentResolver.getType(uri)
+                                if (type != null && type.startsWith("image/")) {
+                                    bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                }
+                            }
+                        }
+                        if (bytes != null && bytes.size > 30 * 1024 * 1024) bytes = null
+                        result.success(bytes)
+                    } catch (t: Throwable) {
+                        result.success(null)
+                    }
+                } else {
+                    result.notImplemented()
+                }
+            }
+
         // AI 文字辨識（PaddleOCR 模型，離線）
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "mido_notes/ocr")
             .setMethodCallHandler { call, result ->
