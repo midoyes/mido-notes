@@ -30,3 +30,13 @@ bool isImagePath(String path) {
       p.endsWith('.webp') ||
       p.endsWith('.bmp');
 }
+
+/// 診斷用：剪貼簿目前放的是什麼（只給「沒有圖片」的提示用）。
+Future<String> clipboardInfo() async {
+  try {
+    if (Platform.isAndroid) {
+      return await _clip.invokeMethod<String>('clipboardInfo') ?? '';
+    }
+  } catch (_) {}
+  return '';
+}

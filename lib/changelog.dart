@@ -9,16 +9,18 @@ class ChangelogEntry {
 
 const List<ChangelogEntry> kChangelog = <ChangelogEntry>[
   ChangelogEntry(
-    '2.11.1',
+    '2.12.0',
     [
-      '記事內文可以直接貼上／拖入圖片，圖片顯示在游標位置（原本的附件仍可使用）。',
-      'Windows：Ctrl+V、拖入圖片檔、右鍵貼上圖片；Android：長按貼上圖片、Gboard 剪貼簿貼圖。',
+      '記事內文可以直接貼上／拖入圖片，顯示在輸入框下方；可拖曳右下角把手調整大小（像三星筆記），✕ 可刪除。',
+      'Windows：Ctrl+V、拖入圖片檔、右鍵貼上；Android：長按貼上圖片、Gboard 剪貼簿貼圖。',
       '內文圖片加密儲存，跟著備份與同步；支援 Markdown 預覽、匯出與複製筆記。',
+      '修正新版建置環境下 APK 建置失敗的問題。',
     ],
     [
-      'You can paste or drag images straight into the note body; they show at the cursor (attachments still work).',
-      'Windows: Ctrl+V, drag an image file, or right-click "Paste image"; Android: long-press "Paste image" or paste from the Gboard clipboard.',
+      'Paste or drag images into the note body; they show below the text box and can be resized with the corner handle (like Samsung Notes); ✕ deletes.',
+      'Windows: Ctrl+V, drag an image file, or right-click "Paste image"; Android: long-press "Paste image" or Gboard clipboard.',
       'Body images are encrypted and go with backups and sync; Markdown preview, export and duplicate are supported.',
+      'Fixed the APK build failure in the newer build environment.',
     ],
   ),
   ChangelogEntry(

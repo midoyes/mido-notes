@@ -10,17 +10,23 @@ import '../i18n.dart';
 const String kInlineChar = '￼';
 
 final RegExp kInlineMarker = RegExp(
-  r'!\[[^\]\n]*\]\(mido-img:([0-9a-fA-F-]{8,64})(?:@(\d{1,5})x(\d{1,5}))?\)',
+  r'!\[[^\]\n]*\]\(mido-img:([0-9a-fA-F-]{8,64})(?:@(\d{1,5})x(\d{1,5})(?:#(\d{1,3}))?)?\)',
 );
 
 class InlineImg {
-  InlineImg(this.id, this.w, this.h);
+  InlineImg(this.id, this.w, this.h, [this.pct = 60]) : pf = pct.toDouble();
 
   final String id;
   final int w;
   final int h;
 
-  String get marker => '![圖片](mido-img:$id@${w}x$h)';
+  /// 顯示寬度占可用寬度的百分比（10～100），可以用拖曳調整。
+  int pct;
+
+  /// 拖曳調整時的精確值（避免每次移動不到 1% 被四捨五入掉）。
+  double pf;
+
+  String get marker => '![圖片](mido-img:$id@${w}x$h#$pct)';
 }
 
 int countInline(String s) {
@@ -48,7 +54,8 @@ String remapInlineIds(String body, Map<String, String> map) {
     if (n == null) return '';
     final w = m.group(2);
     final h = m.group(3);
-    return '![圖片](mido-img:$n${w != null && h != null ? '@${w}x$h' : ''})';
+    final pc = m.group(4);
+    return '![圖片](mido-img:$n${w != null && h != null ? '@${w}x$h' : ''}${pc != null ? '#$pc' : ''})';
   });
 }
 

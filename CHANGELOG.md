@@ -1,24 +1,26 @@
 # 更新紀錄
 
-## 2.11.1
+## 2.12.0
 新功能：
-- 記事內文可以直接放圖片：在內文裡「貼上」圖片，圖片就會顯示在游標的位置，跟文字排在一起（原本的「附件」仍然可以用，兩者並存）。
-- Windows：複製圖片或用 Win+Shift+S 截圖後，在內文按 Ctrl+V 貼上；也可以把圖片檔直接拖進內文區；或在內文按滑鼠右鍵選「貼上圖片」。
-- Android：從其他 App（例如相簿、瀏覽器、LINE）複製圖片後，在內文長按選「貼上圖片」；使用 Gboard 時，也可以直接從鍵盤的剪貼簿貼上圖片。
-- 新增「插入圖片到內文」「貼上剪貼簿的圖片到內文」兩個選項（附件按鈕裡），可從相簿或剪貼簿選圖。
-- 內文圖片和附件一樣加密儲存，會跟著備份、雲端同步；點圖片可放大，在放大畫面按刪除即可移除。
-- 把游標放在圖片旁按退格鍵，就能刪除整張圖片。Markdown 預覽、匯出、複製筆記也都支援內文圖片。
-- 過大的圖片會自動縮小（最長邊 1920 像素）再儲存。
+- 記事內文可以直接放圖片：貼上或拖入圖片，圖片顯示在輸入框下方，文字裡留一個小圖示標籤（例如 🖼1）；原本的「附件」仍可使用，兩者並存。
+- 像三星筆記一樣可以調整大小：拖曳圖片右下角的圓形把手放大縮小（寬度 10%～100%），大小會跟著筆記儲存；右上角 ✕ 可刪除圖片；點圖片放大檢視。
+- Windows：複製圖片或用 Win+Shift+S 截圖後在內文按 Ctrl+V；也可把圖片檔拖進內文區，或在內文按滑鼠右鍵選「貼上圖片」。
+- Android：從其他 App 複製圖片（相簿的「複製」、瀏覽器的「複製圖片」）後，在內文長按選「貼上圖片」；Gboard 也可從鍵盤剪貼簿貼圖。
+- 附件按鈕新增「插入圖片到內文」「貼上剪貼簿的圖片到內文」。
+- 內文圖片和附件一樣加密儲存，會跟著備份與雲端同步；Markdown 預覽（依調整的大小顯示在文字位置）、匯出、複製筆記都支援。過大的圖片自動縮小（最長邊 1920 像素）。
+- 在內文剪下圖片標籤再於 1 分鐘內貼回來，可以復原圖片。
+- 修正：新版建置環境下 APK 因 lint 工具錯誤而建置失敗的問題。
 
 English:
-New feature:
-- You can now put images directly in the note body: paste an image and it appears at the cursor, laid out with the text (the existing attachments still work alongside).
-- Windows: copy an image or take a screenshot with Win+Shift+S, then press Ctrl+V in the body; you can also drag an image file into the body area, or right-click and choose "Paste image".
-- Android: copy an image from another app (gallery, browser, LINE…), then long-press in the body and choose "Paste image"; with Gboard you can also paste an image straight from the keyboard's clipboard.
-- New "Insert image into the note" and "Paste clipboard image into the note" options in the attachment menu.
-- Body images are stored encrypted like attachments and go along with backups and cloud sync; tap one to enlarge it, and press delete in the viewer to remove it.
-- Press backspace next to an image to delete it. Markdown preview, export and duplicating a note all support body images.
-- Very large images are downscaled automatically (longest side 1920 px) before saving.
+New features:
+- You can now put images directly in a note: paste or drag an image in; it appears below the text box, with a small tag (e.g. 🖼1) left in the text. Existing attachments still work alongside.
+- Resize like Samsung Notes: drag the round handle at an image's bottom-right corner (10%–100% of the width); the size is saved with the note. The ✕ at the top-right deletes the image; tap an image to view it full screen.
+- Windows: press Ctrl+V after copying an image or taking a Win+Shift+S screenshot, drag an image file into the body, or right-click and choose "Paste image".
+- Android: copy an image from another app (gallery "Copy", browser "Copy image"), then long-press in the body and choose "Paste image"; Gboard can also paste from the keyboard clipboard.
+- New "Insert image into the note" and "Paste clipboard image into the note" in the attachment menu.
+- Body images are stored encrypted like attachments and go with backups and cloud sync; Markdown preview (shown at your chosen size), export and duplicate all support them. Very large images are downscaled (longest side 1920 px).
+- Cut an image tag in the body and paste it back within 1 minute to restore the image.
+- Fix: the APK build failure in the newer build environment caused by a lint tool error.
 
 ## 2.10.0
 新功能：

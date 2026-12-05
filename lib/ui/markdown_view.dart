@@ -331,12 +331,12 @@ class _MarkdownViewState extends State<MarkdownView> {
       if (im != null && im.start == 0 && im.end == t.trim().length) {
         final iw = int.tryParse(im.group(2) ?? '') ?? 0;
         final ih = int.tryParse(im.group(3) ?? '') ?? 0;
+        final ipct = (int.tryParse(im.group(4) ?? '') ?? 60).clamp(10, 100);
         children.add(Padding(
           padding: const EdgeInsets.symmetric(vertical: 6),
           child: LayoutBuilder(
             builder: (ctx, cons) {
-              var w = cons.maxWidth.isFinite ? cons.maxWidth : 480.0;
-              if (iw > 0) w = w < iw ? w : iw.toDouble();
+              var w = (cons.maxWidth.isFinite ? cons.maxWidth : 480.0) * ipct / 100;
               final h = iw > 0 && ih > 0 ? w * ih / iw : w * 0.75;
               return Align(
                 alignment: Alignment.centerLeft,

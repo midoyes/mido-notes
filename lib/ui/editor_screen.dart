@@ -38,7 +38,9 @@ class _HighlightController extends TextEditingController {
 
   // ── 內文圖片：文字裡每張圖片佔一個 U+FFFC，圖片資料依序放在 [imgs] ──
   final List<InlineImg> imgs = <InlineImg>[];
-  Widget Function(BuildContext, InlineImg)? inlineBuilder;
+  Widget Function(BuildContext, InlineImg, int)? inlineBuilder;
+  // 剛被剪下／刪掉的圖片，一段時間內貼回來可以復原
+  final List<InlineImg> graveyard = <InlineImg>[];
 
   /// 載入存檔的內文：把 `![圖片](mido-img:…)` 換成單一佔位字元。
   void loadStored(String stored) {
@@ -52,6 +54,7 @@ class _HighlightController extends TextEditingController {
         m.group(1)!,
         int.tryParse(m.group(2) ?? '') ?? 0,
         int.tryParse(m.group(3) ?? '') ?? 0,
+        (int.tryParse(m.group(4) ?? '') ?? 60).clamp(10, 100),
       ));
       pos = m.end;
     }
@@ -106,7 +109,13 @@ class _HighlightController extends TextEditingController {
       }
     }
     final ic = countInline(inserted);
-    if (ic > 0) {
+    if (ic > 0 && graveyard.length >= ic) {
+      // 剪下後貼回來：把圖片接回去
+      final before = countInline(nt.substring(0, p));
+      for (var k = 0; k < ic; k++) {
+        imgs.insert(math.min(before + k, imgs.length), graveyard.removeAt(0));
+      }
+    } else if (ic > 0) {
       final fixed = nt.substring(0, p) + inserted.replaceAll(kInlineChar, '') + nt.substring(nt.length - sfx);
       final off = math.max(0, math.min(fixed.length, selection.baseOffset - ic));
       value = TextEditingValue(text: fixed, selection: TextSelection.collapsed(offset: off));
@@ -157,7 +166,7 @@ class _HighlightController extends TextEditingController {
         if (k < imgs.length) {
           kids.add(WidgetSpan(
             alignment: PlaceholderAlignment.middle,
-            child: inlineBuilder!(context, imgs[k]),
+            child: inlineBuilder!(context, imgs[k], k),
           ));
         } else {
           kids.add(const TextSpan(text: kInlineChar));
@@ -344,6 +353,8 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     vault.removeBeforeLock(_lockHook);
+    _finalizeGraveyard(all: true);
+    if (_dirty) _save();
     _debounce?.cancel();
     _title.dispose();
     _body.dispose();
@@ -376,10 +387,12 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
 
   void _onBodyChanged() {
     // 內文圖片：刪掉佔位字元＝刪掉圖片；外面貼進來的佔位字元拿掉
+    final nImgs = _body.imgs.length;
     for (final r in _body.reconcile(_lastBody)) {
-      _note.imageIds.remove(r.id);
-      _removedImages.add(r.id);
+      _body.graveyard.add(r);
+      _graveAt[r.id] = DateTime.now();
     }
+    if (_body.imgs.length != nImgs && mounted) setState(() {});
     // 清單行按 Enter 自動接下一項
     if (!_isLogin) MdFormat.continueList(_body, _lastBody);
     _lastBody = _body.text;
@@ -460,7 +473,9 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   }
 
   void _save() {
-    if (_deleted || !_dirty) return;
+    if (_deleted) return;
+    _finalizeGraveyard();
+    if (!_dirty) return;
     _note
       ..title = _title.text
       ..body = _body.stored()
@@ -490,6 +505,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
   /// 右上角「儲存」：立刻存檔並回到列表。
   Future<void> _saveAndClose() async {
     _debounce?.cancel();
+    _finalizeGraveyard(all: true);
     _dirty = true;
     _save();
     final saved = _inStore;
@@ -1066,32 +1082,167 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     );
   }
 
-  Widget _buildInline(BuildContext ctx, InlineImg img) {
-    final maxW = math.min(MediaQuery.of(ctx).size.width - 64, 480.0);
-    var w = img.w > 0 ? math.min(img.w.toDouble(), maxW) : maxW;
-    var h = img.w > 0 && img.h > 0 ? w * img.h / img.w : w * 0.75;
-    if (h > 560) {
-      w = w * 560 / h;
-      h = 560;
-    }
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 4),
-      child: GestureDetector(
-        onTap: () => _viewImage(img.id),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: SizedBox(
-            width: w,
-            height: h,
-            child: EncryptedImage(
-              id: img.id,
-              fit: BoxFit.contain,
-              cacheWidth: (w * MediaQuery.of(ctx).devicePixelRatio).round(),
+  /// 內文裡代表圖片的小標籤（實際圖片顯示在輸入框下方，可調整大小）。
+  Widget _buildInline(BuildContext ctx, InlineImg img, int index) {
+    final cs = Theme.of(ctx).colorScheme;
+    return GestureDetector(
+      onTap: () => _viewImage(img.id),
+      child: Container(
+        height: 24,
+        margin: const EdgeInsets.symmetric(horizontal: 2),
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        decoration: BoxDecoration(
+          color: cs.secondaryContainer,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Icon(Icons.image_outlined, size: 15, color: cs.onSecondaryContainer),
+            const SizedBox(width: 4),
+            Text(
+              '${index + 1}',
+              style: TextStyle(fontSize: 13, height: 1.1, color: cs.onSecondaryContainer),
             ),
-          ),
+          ],
         ),
       ),
     );
+  }
+
+  /// 輸入框下方：內文圖片。拖曳右下角的把手調整大小；點一下放大檢視。
+  Widget _inlineGallery() {
+    if (_body.imgs.isEmpty) return const SizedBox.shrink();
+    final cs = Theme.of(context).colorScheme;
+    return LayoutBuilder(
+      builder: (ctx, cons) {
+        final avail = cons.maxWidth;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const SizedBox(height: 8),
+            for (var i = 0; i < _body.imgs.length; i++)
+              _galleryItem(_body.imgs[i], i, avail, cs),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _galleryItem(InlineImg img, int index, double avail, ColorScheme cs) {
+    final w = avail * img.pct / 100;
+    final h = img.w > 0 && img.h > 0 ? w * img.h / img.w : w * 0.75;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: SizedBox(
+        width: w,
+        height: h,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: GestureDetector(
+                onTap: () => _viewImage(img.id),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: EncryptedImage(
+                    id: img.id,
+                    fit: BoxFit.contain,
+                    cacheWidth: (avail * MediaQuery.of(context).devicePixelRatio).round(),
+                  ),
+                ),
+              ),
+            ),
+            Positioned(
+              left: 6,
+              top: 6,
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text('${index + 1}', style: const TextStyle(color: Colors.white, fontSize: 12)),
+              ),
+            ),
+            Positioned(
+              right: 4,
+              top: 4,
+              child: InkWell(
+                onTap: () => _deleteInline(img),
+                child: Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: const BoxDecoration(color: Colors.black54, shape: BoxShape.circle),
+                  child: const Icon(Icons.close, size: 16, color: Colors.white),
+                ),
+              ),
+            ),
+            // 右下角：拖曳調整大小
+            Positioned(
+              right: 0,
+              bottom: 0,
+              child: GestureDetector(
+                behavior: HitTestBehavior.opaque,
+                onPanUpdate: (d) {
+                  final pf = (img.pf + (d.delta.dx + d.delta.dy) / avail * 100).clamp(10.0, 100.0);
+                  img.pf = pf;
+                  final np = pf.round();
+                  if (np != img.pct) setState(() => img.pct = np);
+                },
+                onPanEnd: (_) => _touched(),
+                child: Container(
+                  width: 34,
+                  height: 34,
+                  alignment: Alignment.bottomRight,
+                  padding: const EdgeInsets.all(4),
+                  child: Container(
+                    padding: const EdgeInsets.all(3),
+                    decoration: BoxDecoration(color: cs.primary, shape: BoxShape.circle),
+                    child: Icon(Icons.open_in_full, size: 14, color: cs.onPrimary),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _deleteInline(InlineImg img) async {
+    final ok = await confirmDialog(
+      context,
+      title: tr('刪除這張圖片？'),
+      message: tr('刪除後無法復原。'),
+      confirmText: tr('刪除'),
+    );
+    if (ok != true || !mounted) return;
+    setState(() {
+      _note.imageIds.remove(img.id);
+      _removedImages.add(img.id);
+      _body.removeImg(img.id);
+      _lastBody = _body.text;
+    });
+    _touched();
+  }
+
+  /// 剪下／刪掉的內文圖片暫時保留，貼回來可以復原；超過 1 分鐘（或離開畫面）才真的刪除。
+  final Map<String, DateTime> _graveAt = <String, DateTime>{};
+
+  void _finalizeGraveyard({bool all = false}) {
+    final now = DateTime.now();
+    var changed = false;
+    _body.graveyard.removeWhere((g) {
+      final t = _graveAt[g.id];
+      if (all || t == null || now.difference(t) > const Duration(minutes: 1)) {
+        _note.imageIds.remove(g.id);
+        _removedImages.add(g.id);
+        _graveAt.remove(g.id);
+        changed = true;
+        return true;
+      }
+      return false;
+    });
+    if (changed) _dirty = true;
   }
 
   /// 把圖片放進內文游標的位置（獨立一行）。帳密類筆記沒有內文編輯框，改成一般附件。
@@ -1132,7 +1283,11 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
     final bytes = await readClipboardImageAny();
     if (!mounted) return;
     if (bytes == null) {
-      if (!quiet) _toast(tr('剪貼簿裡沒有圖片。'));
+      if (!quiet) {
+        final info = await clipboardInfo();
+        if (!mounted) return;
+        _toast(info.isEmpty ? tr('剪貼簿裡沒有圖片。') : '${tr('剪貼簿裡沒有圖片。')} ($info)');
+      }
       return;
     }
     await _insertInlineImage(bytes);
@@ -1594,7 +1749,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
         scrollDirection: Axis.horizontal,
         children: [
           for (final id in _note.imageIds)
-            if (_body.imgs.any((e) => e.id == id))
+            if (_body.imgs.any((e) => e.id == id) || _body.graveyard.any((e) => e.id == id))
               const SizedBox.shrink()
             else if (isMediaId(id))
               _mediaTile(id)
@@ -2093,6 +2248,7 @@ class _EditorScreenState extends State<EditorScreen> with WidgetsBindingObserver
                           ),
                         ),
                       ),
+                    if (!_isLogin && !_preview) _inlineGallery(),
                     const SizedBox(height: 16),
                     Text(tr('附件'), style: Theme.of(context).textTheme.titleSmall),
                     const SizedBox(height: 8),

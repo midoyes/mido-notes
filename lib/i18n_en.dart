@@ -572,4 +572,5 @@ const Map<String, String> kEn = <String, String>{
   '插入圖片到內文': 'Insert image into the note',
   '貼上剪貼簿的圖片到內文': 'Paste clipboard image into the note',
   '[圖片]': '[Image]',
+  '刪除這張圖片？': 'Delete this image?',
 };

@@ -42,7 +42,7 @@ Encrypted notes and password manager for Android and Windows, built with Flutter
 
 | Version | Highlights / 重點 |
 |---|---|
-| 2.11.1 | Paste / drag images straight into the note body (Ctrl+V, drag & drop, Android paste); fixes Android build with newer lint / 內文可直接貼上、拖入圖片（Windows Ctrl+V、拖曳；Android 貼上）；修正新版 lint 造成的 APK 建置失敗 |
+| 2.12.0 | Paste / drag images into notes, resizable (corner handle), Windows Ctrl+V & drag-drop, Android paste; build fix / 內文可貼上、拖入圖片並可調整大小；Windows Ctrl+V 與拖曳、Android 貼上；修正建置問題 |
 | 2.10.0 | Reminder date picker is now a month calendar with lunar dates, solar terms, holidays and reminder dots / 提醒日期改為月曆，顯示農曆、節氣、節日，已有提醒的日子有圓點 |
 | 2.9.2 | Auto-lock 30 s honored; long-press menu scrolls on short windows; README fix / 自動鎖定 30 秒生效；長按選單可捲動；README 更正 |
 | 2.9.1 | Android reminders as system notifications (work when app closed/locked, title only); Windows reminders raise the window and sound even when minimized/locked / Android 提醒改用系統通知（App 關閉或鎖定也會響，只顯示標題）；Windows 最小化或鎖定時也會響聲並拉出視窗 |

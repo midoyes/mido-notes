@@ -96,20 +96,53 @@ class MainActivity : FlutterFragmentActivity() {
                         val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
                             as android.content.ClipboardManager
                         val clip = cm.primaryClip
-                        var bytes: ByteArray? = null
-                        if (clip != null && clip.itemCount > 0) {
-                            val uri = clip.getItemAt(0).uri
-                            if (uri != null) {
-                                val type = contentResolver.getType(uri)
-                                if (type != null && type.startsWith("image/")) {
-                                    bytes = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                        var found: ByteArray? = null
+                        if (clip != null) {
+                            for (i in 0 until clip.itemCount) {
+                                val item = clip.getItemAt(i)
+                                var uri: android.net.Uri? = item.uri
+                                if (uri == null) {
+                                    // 有些 App 把圖片網址放在文字裡
+                                    val t = item.text?.toString()?.trim()
+                                    if (t != null && t.startsWith("content://")) {
+                                        uri = android.net.Uri.parse(t)
+                                    }
+                                }
+                                if (uri == null) continue
+                                try {
+                                    val data = contentResolver.openInputStream(uri)?.use { it.readBytes() }
+                                    if (data == null || data.isEmpty() || data.size > 30 * 1024 * 1024) continue
+                                    // 不管系統回報什麼類型，只要真的是圖片（能讀出寬高）就用
+                                    val opt = android.graphics.BitmapFactory.Options()
+                                    opt.inJustDecodeBounds = true
+                                    android.graphics.BitmapFactory.decodeByteArray(data, 0, data.size, opt)
+                                    if (opt.outWidth > 0 && opt.outHeight > 0) {
+                                        found = data
+                                        break
+                                    }
+                                } catch (t: Throwable) {
                                 }
                             }
                         }
-                        if (bytes != null && bytes.size > 30 * 1024 * 1024) bytes = null
-                        result.success(bytes)
+                        result.success(found)
                     } catch (t: Throwable) {
                         result.success(null)
+                    }
+                } else if (call.method == "clipboardInfo") {
+                    try {
+                        val cm = getSystemService(android.content.Context.CLIPBOARD_SERVICE)
+                            as android.content.ClipboardManager
+                        val clip = cm.primaryClip
+                        if (clip == null) {
+                            result.success("empty")
+                        } else {
+                            val d = clip.description
+                            val types = (0 until d.mimeTypeCount).joinToString(",") { d.getMimeType(it) }
+                            val uri = if (clip.itemCount > 0) clip.getItemAt(0).uri else null
+                            result.success("items=" + clip.itemCount + " types=" + types + " uri=" + (uri != null))
+                        }
+                    } catch (t: Throwable) {
+                        result.success("error: " + t.toString())
                     }
                 } else {
                     result.notImplemented()
